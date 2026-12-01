@@ -624,7 +624,7 @@ textarea.input{resize:none;font-family:'JetBrains Mono',monospace;font-size:12px
     </button>
   </nav>
 
-  <!-- ============ BOTTOM SHEET ============ -->
+  <!-- ============ BOTTOM SHEET (ADD ACCOUNT) ============ -->
   <div class="sheet-bg" id="sheetBg" onclick="closeSheet()"></div>
   <div class="sheet" id="sheet">
     <div class="sheet-handle"></div>
@@ -639,14 +639,39 @@ textarea.input{resize:none;font-family:'JetBrains Mono',monospace;font-size:12px
     </div>
 
     <form id="addForm" onsubmit="submitAdd(event)">
+      
+      <!-- تعديل 1: إضافة اختيار المنطقة أولاً -->
+      <div class="field">
+        <label>Region (المنطقة)</label>
+        <select class="input" id="inRegion">
+          <option value="ME">ME — Middle East (مينا)</option>
+          <option value="BD">BD — Bangladesh</option>
+          <option value="IND">IND — India</option>
+          <option value="SG">SG — Singapore</option>
+          <option value="TH">TH — Thailand</option>
+          <option value="PH">PH — Philippines</option>
+          <option value="VN">VN — Vietnam</option>
+          <option value="MY">MY — Malaysia</option>
+          <option value="ID">ID — Indonesia</option>
+          <option value="HK">HK — Hong Kong</option>
+          <option value="TW">TW — Taiwan</option>
+          <option value="PK">PK — Pakistan</option>
+          <option value="EU">EU — Europe</option>
+          <option value="NA">NA — North America</option>
+          <option value="BR">BR — Brazil</option>
+          <option value="LATAM">LATAM — Latin America</option>
+        </select>
+      </div>
+
       <div id="guestFields">
-        <div class="field">
-          <label>Guest UID</label>
-          <input type="text" class="input" id="inUid" placeholder="e.g. 7644913583" inputmode="numeric">
-        </div>
+        <!-- تعديل 2: الباسورد قبل الـ ID -->
         <div class="field">
           <label>Guest Password</label>
           <input type="text" class="input" id="inPass" placeholder="e.g. ZERO_GRAVITY_4NM38">
+        </div>
+        <div class="field">
+          <label>Guest UID</label>
+          <input type="text" class="input" id="inUid" placeholder="e.g. 7644913583" inputmode="numeric">
         </div>
       </div>
 
@@ -680,7 +705,7 @@ textarea.input{resize:none;font-family:'JetBrains Mono',monospace;font-size:12px
    ========================================================= */
 
 const LS_KEY   = 'saito_ff_control_mobile_v2';
-const REGIONS  = ['BD','IN','PK','SG','ID','MY','TH','PH'];
+const REGIONS  = ['ME','BD','IND','SG','TH','PH','VN','MY','ID','HK','TW','PK','EU','NA','BR','LATAM'];
 const NICKS    = ['ZeroGravity','PhantomX','NinjaOP','AlokGod','SkylerPro','HydraKing','ViperYT','GhostRider','TitanBoss'];
 
 let API_MODE   = false;      // true = real backend detected
@@ -772,7 +797,7 @@ function createAccount(data){
   const acc = {
     uid,
     nickname: data.nickname || pick(NICKS) + rand(10,99),
-    region: pick(REGIONS),
+    region: data.region || pick(REGIONS), // استخدام المنطقة المختارة
     level: rand(18, 62),
     initial_exp: rand(5000, 42000),
     current_exp: 0,
@@ -1028,6 +1053,7 @@ function setType(t){
 async function submitAdd(e){
   e.preventDefault();
 
+  const region = $('inRegion').value; // قراءة المنطقة المختارة
   const nickname = $('inNick').value.trim();
   let payload;
 
@@ -1036,11 +1062,11 @@ async function submitAdd(e){
     const pass = $('inPass').value.trim();
     if(!uid || !pass){ toast('UID and Password required', 'error'); return; }
     if(state.accounts.some(a => a.uid === uid)){ toast('This UID already exists', 'warn'); return; }
-    payload = { uid, password: pass, nickname, type: 'guest' };
+    payload = { uid, password: pass, nickname, type: 'guest', region };
   } else {
     const token = $('inTok').value.trim();
     if(!token){ toast('Access token required', 'error'); return; }
-    payload = { token, nickname, type: 'token' };
+    payload = { token, nickname, type: 'token', region };
   }
 
   // Try real backend first
@@ -1070,7 +1096,7 @@ async function submitAdd(e){
   // Local demo add
   const acc = createAccount(payload);
   state.accounts.unshift(acc);
-  addLog('success', `Account ${acc.nickname} (${acc.uid}) added successfully`);
+  addLog('success', `Account ${acc.nickname} (${acc.uid}) added on region ${region}`);
   save();
   renderCurrent();
 
@@ -1258,7 +1284,7 @@ function applyAPIStats(d){
     state.accounts = d.accounts.map(a => ({
       uid: a.uid,
       nickname: a.nickname || 'Player',
-      region: a.region || 'BD',
+      region: a.region || 'ME',
       level: a.level || 1,
       initial_exp: a.initial_exp || 0,
       current_exp: a.current_exp || 0,
@@ -1305,11 +1331,11 @@ async function boot(){
   } else {
     // First run — seed with 2 sample accounts so UI isn't empty
     state.accounts = [
-      createAccount({ uid:'7644913583', nickname:'ZeroGravity', type:'guest' }),
-      createAccount({ uid:'8123947650', nickname:'PhantomX',    type:'guest' })
+      createAccount({ uid:'7644913583', nickname:'ZeroGravity', type:'guest', region:'ME' }),
+      createAccount({ uid:'8123947650', nickname:'PhantomX',    type:'guest', region:'BD' })
     ];
-    state.accounts[0].region = 'BD';
-    state.accounts[1].region = 'IN';
+    state.accounts[0].region = 'ME';
+    state.accounts[1].region = 'BD';
 
     addLog('success', 'SAITO Engine initialized successfully');
     addLog('info', '2 demo accounts loaded — replace with your own');
